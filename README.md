@@ -1,17 +1,11 @@
-## Development server
+### Плюсы
 
-To start a local development server, run:
+- zoneless. максимально простой код, нет сложных конструкций, правя/расширяя которые что-то сломается. легко поддерживать
+- @defer для фотографий (тп serve --hmr=false + network 4g чтоб посмотреть работу)
+- не использована дизайн система
 
-```bash
-ng serve
-```
+### Минусы
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory.
+- в идеале для лучшего контроля над отображением использовать сигналы для всех сущностей во вью document-viewer
+- есть пара геттеров с мат вычислениями. но для доков условно до тысячи страниц это не проблема. но тогда и возможно virtual scroll нужен
+- захардкожен размер картинок

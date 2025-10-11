@@ -1,0 +1,12 @@
+@if (isEditing()) {
+  <textarea
+    #textarea
+    [(ngModel)]="editedText"
+    (blur)="handleBlur()"
+    (keydown.enter)="handleBlur()"
+    (keydown.escape)="handleBlur()"
+    class="editable-text"
+  ></textarea>
+} @else {
+  <p class="text">{{ editedText }}</p>
+}

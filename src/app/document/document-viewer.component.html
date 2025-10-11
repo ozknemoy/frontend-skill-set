@@ -1,0 +1,70 @@
+@let document = doc();
+@let selectedAnnotationId = activeAnnotationId();
+
+<div class="document-viewer">
+  <header class="header">
+    <div class="header-left">
+      <h1 class="title">Документ</h1>
+      <div class="divider"></div>
+      <span class="subtitle">{{ document?.name }}</span>
+    </div>
+    <div class="header-right">
+      <button class="text-button" [disabled]="!isDirty" (click)="save()" title="Сохранить">
+        Сохранить
+      </button>
+      <div class="divider"></div>
+      <button class="text-button" (click)="addAnnotation()" title="Добавить аннотацию">
+        Добавить
+      </button>
+      <button
+        class="text-button"
+        [disabled]="!activeAnnotationId"
+        (click)="deleteAnnotation()"
+        title="Удалить аннотацию"
+      >
+        Удалить
+      </button>
+      <div class="divider"></div>
+      <button
+        class="text-button"
+        [disabled]="zoom <= minZoom"
+        (click)="zoomOut()"
+        title="Уменьшить"
+      >
+        -
+      </button>
+      <span class="zoom-percentage">{{ zoomPercentage }}%</span>
+      <button class="text-button" [disabled]="zoom >= maxZoom" (click)="zoomIn()" title="Увеличить">
+        +
+      </button>
+    </div>
+  </header>
+
+  <main #docViewerEl class="doc-viewer" (click)="selectAnnotation(null)">
+    <div class="pages-container">
+      @for (page of document?.pages; track page.number) {
+        <div class="page" [style.width.px]="scaledWidth" [style.height.px]="scaledHeight">
+          <!-- Отложенная загрузка изображения -->
+          @defer (on viewport) {
+            <img [src]="page.imageUrl" [alt]="'Страница ' + page.number" class="page-image" />
+          } @placeholder {
+            <div class="page-image-placeholder"></div>
+          }
+          @for (
+            annotation of document?.annotations | filterByPage: page.number;
+            track annotation.id
+          ) {
+            <annotation
+              [annotation]="annotation"
+              [pageWidth]="scaledWidth"
+              [pageHeight]="scaledHeight"
+              [isActive]="annotation.id === selectedAnnotationId"
+              (updateAnnotation)="editAnnotation($event)"
+              (activateAnnotation)="selectAnnotation($event)"
+            />
+          }
+        </div>
+      }
+    </div>
+  </main>
+</div>
