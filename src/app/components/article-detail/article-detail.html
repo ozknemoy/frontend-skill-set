@@ -1,0 +1,43 @@
+<div class="container">
+  <!--в реальном приложении лучше хедер сделать компонентом с параметрами названия страницы и проекцией туда пихать кнопки-->
+  <div class="header">
+    <a routerLink="/" class="back-link"> ← Назад к списку </a>
+    <div class="detail-actions">
+      <button
+        (click)="showAnnotationDialog.set(true)"
+        [disabled]="!selectedText()"
+        class="btn btn-primary"
+      >
+        Добавить аннотацию к тексту
+      </button>
+    </div>
+  </div>
+
+  @let _article = article();
+
+  @if (_article) {
+    <article class="article-content-card">
+      <h1 class="article-main-title">{{ _article.title }}</h1>
+
+      <div
+        #contentArea
+        (mouseover)="handleMouseOver($event)"
+        (mousemove)="handleMouseMove($event)"
+        (mouseleave)="hoveredAnnotation.set(null)"
+        (dblclick)="doubleClickOnContent($event)"
+        class="article-body"
+        [innerHTML]="_article | articleContent"
+      ></div>
+      <app-annotation-tooltip [annotation]="hoveredAnnotation()" [position]="tooltipPosition()" />
+    </article>
+  }
+</div>
+
+
+@if (showAnnotationDialog()) {
+  <app-annotation-dialog
+    [selectedText]="selectedText()"
+    (save)="saveAnnotation($event)"
+    (cancel)="cancelAnnotation()"
+  />
+}

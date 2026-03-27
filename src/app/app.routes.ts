@@ -1,19 +1,27 @@
 import { Routes } from '@angular/router';
+import { ArticleList } from './components/article-list/article-list';
+import { ArticleEditor } from './components/article-editor/article-editor';
+import { ArticleDetail } from './components/article-detail/article-detail';
 
 export const routes: Routes = [
   {
-    loadComponent: () => import('./typescript/typescript.component'),
-    pathMatch: 'full',
-    path: 'typescript',
-  },
-  {
-    loadComponent: () => import('./angular/angular.component'),
-    pathMatch: 'full',
-    path: 'angular',
-  },
-  {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'typescript',
+    component: ArticleList,
+  },
+  {
+    path: 'article-new',
+    component: ArticleEditor,
+  },
+  {
+    path: 'article-edit/:id',
+    component: ArticleEditor,
+  },
+  {
+    path: 'article/:id',
+    component: ArticleDetail,
+  },
+  {
+    path: '**',
+    redirectTo: '',
   },
 ];

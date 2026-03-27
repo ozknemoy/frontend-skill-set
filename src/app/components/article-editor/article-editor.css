@@ -1,0 +1,20 @@
+.editor-container {
+  max-width: 48rem;
+}
+
+
+.editor-title {
+  margin-bottom: 2rem;
+}
+
+.editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}

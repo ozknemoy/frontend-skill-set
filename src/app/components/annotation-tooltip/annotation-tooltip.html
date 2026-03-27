@@ -1,0 +1,12 @@
+@let ann = annotation();
+@let pos = position();
+
+@if (ann) {
+  <div class="annotation-tooltip" [style.left.px]="pos.x + 20" [style.top.px]="pos.y + 20">
+    <div class="tooltip-header">
+      <div class="tooltip-color-dot" [style.background-color]="ann.color"></div>
+      <span class="tooltip-label">Аннотация</span>
+    </div>
+    <p class="tooltip-note">{{ ann.note }}</p>
+  </div>
+}

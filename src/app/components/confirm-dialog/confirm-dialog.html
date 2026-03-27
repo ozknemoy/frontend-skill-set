@@ -1,0 +1,15 @@
+<div class="modal-overlay">
+  <div class="modal-content">
+    <h3 class="modal-title">{{ title() }}</h3>
+    <p class="modal-text">{{ message() }}</p>
+
+    <div class="modal-actions">
+      <button (click)="cancel.emit()" class="btn btn-text">
+        {{ cancelText() }}
+      </button>
+      <button (click)="confirm.emit()" class="btn btn-danger">
+        {{ confirmText() }}
+      </button>
+    </div>
+  </div>
+</div>

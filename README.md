@@ -1,17 +1,8 @@
-## Development server
+двойной клик на анотации удалит ее
 
-To start a local development server, run:
+если выделить текст с анотацией, то кнопка добавления дисейблится
 
-```bash
-ng serve
-```
+zoneless
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory.
+`npm install`
+`npm start`

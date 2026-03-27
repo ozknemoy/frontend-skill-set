@@ -1,0 +1,44 @@
+.dialog-content {
+  max-width: 28rem;
+}
+
+.mb-4 {
+  margin-bottom: 1rem;
+}
+
+.mb-6 {
+  margin-bottom: 1.5rem;
+}
+
+.selected-text-preview {
+  padding: 0.75rem;
+  background-color: var(--slate-50);
+  border-radius: 0.5rem;
+  color: var(--slate-600);
+  font-size: 0.875rem;
+  font-style: italic;
+  border: 1px solid var(--slate-100);
+}
+
+.color-picker {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.color-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: transform 0.2s;
+}
+
+.color-btn:hover {
+  transform: scale(1.1);
+}
+
+.color-btn.selected {
+  box-shadow:
+    0 0 0 2px var(--white),
+    0 0 0 4px var(--slate-400);
+}

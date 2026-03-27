@@ -1,0 +1,42 @@
+<div class="modal-overlay">
+  <div class="modal-content dialog-content">
+    <h3 class="modal-title">Добавить аннотацию</h3>
+
+    <div class="form-group mb-4">
+      <label class="form-label">Выделенный текст</label>
+      <div class="selected-text-preview">"{{ selectedText() }}"</div>
+    </div>
+
+    <div class="form-group mb-4">
+      <label class="form-label">Заметка</label>
+      <textarea
+        [(ngModel)]="note"
+        rows="3"
+        maxlength="500"
+        class="form-control textarea-control"
+      ></textarea>
+    </div>
+
+    <div class="form-group mb-6">
+      <label class="form-label">Цвет выделения</label>
+      <div class="color-picker">
+        @for (color of colors; track color) {
+          <button
+            (click)="selectedColor.set(color)"
+            class="color-btn"
+            [class.selected]="selectedColor() === color"
+            [style.background-color]="color"
+            [style.border-color]="selectedColor() === color ? color : 'transparent'"
+          ></button>
+        }
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button (click)="cancel.emit()" class="btn btn-text">Отмена</button>
+      <button (click)="onSave()" [disabled]="!note()" class="btn btn-primary">
+        Сохранить аннотацию
+      </button>
+    </div>
+  </div>
+</div>

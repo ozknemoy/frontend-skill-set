@@ -1,21 +1,12 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
-import { NgTemplateOutlet } from '@angular/common';
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { ArticleService } from './services/article.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, NgTemplateOutlet],
+  imports: [RouterOutlet],
+  providers: [ArticleService],
   templateUrl: './app.html',
-  styleUrl: './app.scss',
+  styleUrl: './app.css',
 })
-export class App {
-  protected links = [
-    { title: 'Typescript', link: 'typescript' },
-    { title: 'Angular', link: 'angular' },
-    {
-      title: 'Prompt and best practices for AI',
-      link: 'https://angular.dev/ai/develop-with-ai',
-    },
-    { title: 'CLI Docs', link: 'https://angular.dev/tools/cli' },
-  ];
-}
+export class App {}

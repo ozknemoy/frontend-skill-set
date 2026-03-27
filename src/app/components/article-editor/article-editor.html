@@ -1,0 +1,39 @@
+<div class="container editor-container">
+  <div class="header">
+    <a routerLink="/" class="back-link"> ← Назад к списку </a>
+  </div>
+
+  <h1 class="editor-title">
+    {{ isEdit ? 'Редактировать статью' : 'Создать новую статью' }}
+  </h1>
+  <form class="editor-form">
+    <div class="form-group">
+      <label class="form-label">Заголовок</label>
+      <input
+        [(ngModel)]="title"
+        name="title"
+        placeholder="Введите заголовок статьи..."
+        class="form-control"
+      />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Содержание</label>
+      <textarea
+        [(ngModel)]="content"
+        name="content"
+        rows="12"
+        placeholder="Введите текст статьи..."
+        class="form-control textarea-control"
+      ></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" routerLink="/" class="btn btn-secondary">Отмена</button>
+      @let isNotChangedForm = isEdit && title === article?.title && content === article?.content;
+      <button (click)="save()" [disabled]="!title || !content || isNotChangedForm" type="button" class="btn btn-primary">
+        {{ isEdit ? 'Обновить статью' : 'Сохранить статью' }}
+      </button>
+    </div>
+  </form>
+</div>

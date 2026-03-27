@@ -1,0 +1,44 @@
+:host ::ng-deep .annotation-span {
+  display: inline;
+  position: relative;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+  padding: 0;
+  cursor: help;
+  border-bottom: 4px solid white;
+}
+
+:host ::ng-deep .annotation-span:hover {
+  filter: brightness(0.8);
+}
+
+
+
+.detail-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.article-content-card {
+  background-color: var(--white);
+  padding: 2rem 3rem;
+  border-radius: 1rem;
+  border: 1px solid var(--slate-200);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+
+.article-main-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--slate-900);
+  margin-bottom: 1.5rem;
+}
+
+.article-body {
+  font-size: 1.125rem;
+  line-height: 1.75;
+  color: var(--slate-700);
+  white-space: pre-wrap;
+  position: relative;
+}

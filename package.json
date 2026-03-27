@@ -1,5 +1,5 @@
 {
-  "name": "frontend-skill-set",
+  "name": "angular-annotator",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -8,7 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "convert-excel-to-json": "ts-node-dev --respawn excel-to-json.helper.ts --esm",
-    "serve:ssr:frontend-skill-set": "node dist/frontend-skill-set/server/server.mjs"
+    "serve:ssr:angular-annotator": "node dist/angular-annotator/server/server.mjs"
   },
   "prettier": {
     "printWidth": 100,
@@ -41,17 +41,7 @@
     "@angular/cli": "^20.3.4",
     "@angular/compiler-cli": "^20.3.0",
     "@types/express": "^5.0.1",
-    "@types/jasmine": "~5.1.0",
     "@types/node": "^20.17.19",
-    "exceljs": "^4.4.0",
-    "jasmine-core": "~5.9.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
-    "prettier": "^3.6.2",
-    "ts-node-dev": "^2.0.0",
     "typescript": "~5.9.2"
   }
 }
