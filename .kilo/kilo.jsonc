@@ -1,0 +1,16 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "lific": {
+      "type": "local",
+      "command": ["C:\\_coding\\lific.exe", "mcp"],
+      "enabled": true,
+      "timeout": 10000
+    },
+    "codebase-memory-mcp": {
+      "type": "local",
+      "command": ["C:\\Users\\ozknemoy\\AppData\\Local\\Programs\\codebase-memory-mcp\\codebase-memory-mcp.exe", "mcp"],
+      "enabled": true
+    }
+  }
+}
