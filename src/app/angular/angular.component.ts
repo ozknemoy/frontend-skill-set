@@ -1,45 +1,49 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
+import { AsyncPipe, UpperCasePipe } from '@angular/common';
+import { Observable, Subject, switchMap, takeUntil } from 'rxjs';
 import { UserService } from './user.service';
 import { User, Task } from './models';
 
 @Component({
-  selector: 'user',
+  selector: 'app-user',
   standalone: true,
-  providers: [UserService],
-  imports: [CommonModule],
+  imports: [AsyncPipe, UpperCasePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    h1 { background: v-bind('user?.color') }
+  `],
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
+    @if (user) {
+      <h1>{{ user.name | uppercase }}</h1>
+    }
     <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
+      @for (task of tasks$ | async; track task.id) {
+        <li>{{ task.title }}</li>
+      }
     </ul>
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent implements OnInit, OnDestroy {
+  @Input({ required: true }) userId!: number;
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
+  private readonly userService = inject(UserService);
+  private readonly destroy$ = new Subject<void>();
+
+  user: User | null = null;
+  tasks$!: Observable<Task[]>;
+
+  ngOnInit(): void {
+    this.userService.getUser(this.userId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((user) => {
         this.user = user;
-
-        document.getElementById('username')?.style.setProperty('background', user.color);
-
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
+        this.tasks$ = this.userService.getUserTasks(user.tasksId);
       });
-    }, 1000);
   }
 
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }
+
