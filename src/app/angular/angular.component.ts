@@ -1,45 +1,50 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  inject,
+  input,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { switchMap, filter } from 'rxjs';
+
 import { UserService } from './user.service';
 import { User, Task } from './models';
 
 @Component({
   selector: 'user',
   standalone: true,
-  providers: [UserService],
-  imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
-    <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
-    </ul>
+    @if (user(); as u) {
+      <h1 [style.background]="u.color">
+        {{ u.name | uppercase }}
+      </h1>
+    }
+    @if (tasks(); as taskList) {
+      <ul>
+        @for (task of taskList; track task.id) {
+          <li>{{ task.title }}</li>
+        }
+      </ul>
+    }
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent {
+  private readonly userService = inject(UserService);
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  readonly userId = input.required<number>();
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  readonly user = toSignal(
+    toObservable(this.userId).pipe(
+      filter(Boolean),
+      switchMap((id) => this.userService.getUser(id))
+    )
+  );
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
-  }
-
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
-  }
+  readonly tasks = toSignal(
+    toObservable(this.user).pipe(
+      filter((u): u is User => !!u),
+      switchMap((u) => this.userService.getUserTasks(u.tasksId))
+    )
+  );
 }
