@@ -1,45 +1,80 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subject, switchMap, takeUntil, tap, catchError, of } from 'rxjs';
 import { UserService } from './user.service';
 import { User, Task } from './models';
 
 @Component({
   selector: 'user',
   standalone: true,
-  providers: [UserService],
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
+    <h1 id="username" [style.background]="user?.color">
+      {{ uppercaseName }}
     </h1>
-    <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
-    </ul>
+
+    @if (loading) {
+      <p>Loading...</p>
+    } @else if (tasks.length) {
+      <ul>
+        @for (task of tasks; track task.id) {
+          <li>{{ task.title }}</li>
+        }
+      </ul>
+    }
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent implements OnInit, OnDestroy {
+  @Input({ required: true }) userId!: number;
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  user: User | null = null;
+  tasks: Task[] = [];
+  loading = false;
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  private readonly userService = inject(UserService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
+  get uppercaseName(): string {
+    return this.user?.name?.toUpperCase() ?? '';
   }
 
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
+  ngOnInit(): void {
+    this.loadUserAndTasks();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private loadUserAndTasks(): void {
+    this.loading = true;
+
+    this.userService
+      .getUser(this.userId)
+      .pipe(
+        tap((user) => (this.user = user)),
+        switchMap((user) => this.userService.getUserTasks(user.tasksId)),
+        catchError((err) => {
+          console.error('Failed to load user data', err);
+          return of([] as Task[]);
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((tasks) => {
+        this.tasks = tasks;
+        this.loading = false;
+        this.cdr.markForCheck();
+      });
   }
 }
