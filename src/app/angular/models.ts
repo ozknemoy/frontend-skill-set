@@ -1,12 +1,10 @@
-export class User {
-  name!: string;
-  tasksId!: number;
-  color!: string;
-  constructor() {}
+export interface User {
+  name: string;
+  tasksId: number;
+  color: string;
 }
 
-export class Task {
-  title!: string;
-  id!: number;
-  constructor() {}
+export interface Task {
+  title: string;
+  id: number;
 }

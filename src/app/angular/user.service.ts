@@ -1,42 +1,38 @@
 import { Injectable } from '@angular/core';
 import { User, Task } from './models';
-import { Observable } from 'rxjs';
-
+import { Observable, of } from 'rxjs';
+import { delay } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root',
 })
 export class UserService {
-  constructor() {}
-  // private _http: HttpClient
+  getUser(id: number): Observable<User> {
+    if (id <= 0) {
+      return new Observable<User>((observer) => {
+        setTimeout(() => observer.error(new Error(`Invalid user id: ${id}`)), 0);
+      });
+    }
 
-  public getUser(id: number): Observable<User> {
-    // return this._http.get('api/user/' + id);
-    return new Observable((observer) => {
-      setTimeout(() => {
-        observer.next({
-          name: 'Дмитрий',
-          tasksId: 2000,
-          color: 'pink',
-        });
-        observer.complete();
-      }, 3000);
-    });
+    return of({
+      name: 'Дмитрий',
+      tasksId: 2000,
+      color: 'pink',
+    }).pipe(delay(3000));
   }
 
-  public getUserTasks(tasksId: number): Observable<Task[]> {
-    // return this._http.get('api/tasks/' + tasksId);
-    return new Observable((observer) => {
-      setTimeout(() => {
-        observer.next(
-          new Array(100).fill(null).map((_, i) => ({
-            title: `Task ${i + 1}`,
-            id: i + 1,
-          }))
-        );
-        observer.complete();
-        // observer.error('Not found');
-      }, 3000);
-    });
+  getUserTasks(tasksId: number): Observable<Task[]> {
+    if (tasksId <= 0) {
+      return new Observable<Task[]>((observer) => {
+        setTimeout(() => observer.error(new Error(`Invalid tasks id: ${tasksId}`)), 0);
+      });
+    }
+
+    return of(
+      Array.from({ length: 100 }, (_, i) => ({
+        title: `Task ${i + 1}`,
+        id: i + 1,
+      }))
+    ).pipe(delay(3000));
   }
 }

@@ -1,45 +1,72 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UserService } from './user.service';
-import { User, Task } from './models';
+import { Task } from './models';
+import { switchMap, catchError } from 'rxjs';
+import { of } from 'rxjs';
 
 @Component({
-  selector: 'user',
+  selector: 'app-user',
   standalone: true,
-  providers: [UserService],
-  imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
-    <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
-    </ul>
+    <h1 [style.background]="userColor()">{{ userName() }}</h1>
+
+    @if (isLoading()) {
+      <p>Loading...</p>
+    }
+
+    @if (error(); as errorMsg) {
+      <p style="color: red">{{ errorMsg }}</p>
+    }
+
+    @if (hasTasks()) {
+      <ul>
+        @for (task of tasks(); track task.id) {
+          <li>{{ task.title }}</li>
+        }
+      </ul>
+    }
   `,
 })
-export class userBeforeComponent {
+export default class UserComponent {
   @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  private readonly _userService = inject(UserService);
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  readonly userName = signal('');
+  readonly userColor = signal('');
+  readonly isLoading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly tasks = signal<Task[]>([]);
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
+  readonly hasTasks = computed(() => this.tasks().length > 0);
+
+  constructor() {
+    this._loadUser();
   }
 
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
+  private _loadUser(): void {
+    this.isLoading.set(true);
+    this.error.set(null);
+
+    this._userService.getUser(this.userId).pipe(
+      switchMap((user) => {
+        this.userName.set(user.name.toUpperCase());
+        this.userColor.set(user.color);
+        return this._userService.getUserTasks(user.tasksId);
+      }),
+      catchError(() => {
+        this.error.set('An error occurred');
+        this.isLoading.set(false);
+        return of<Task[]>([]);
+      }),
+      takeUntilDestroyed()
+    ).subscribe({
+      next: (tasks: Task[]) => {
+        this.tasks.set(tasks);
+        this.isLoading.set(false);
+      },
+    });
   }
 }
