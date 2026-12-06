@@ -1,45 +1,48 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { UpperCasePipe } from '@angular/common';
+import { filter, switchMap } from 'rxjs';
 import { UserService } from './user.service';
-import { User, Task } from './models';
+import { Task, User } from './models';
 
 @Component({
-  selector: 'user',
+  selector: 'app-user',
   standalone: true,
   providers: [UserService],
-  imports: [CommonModule],
+  imports: [UpperCasePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
+    <h1 id="username" [style.background]="user()?.color">
+      {{ user()?.name | uppercase }}
     </h1>
+
     <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
+      @for (task of tasks(); track task.id) {
+        <li>{{ task.title }}</li>
+      }
     </ul>
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent {
+  private readonly userService = inject(UserService);
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  // компилятор не даст забыть передать userId
+  readonly userId = input.required<number>();
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  // Signal<User | undefined>
+  readonly user = toSignal(
+    toObservable(this.userId).pipe(
+      filter((id): id is number => id != null),
+      switchMap((id) => this.userService.getUser(id)),
+    ),
+  );
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
-  }
-
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
-  }
+  // Signal<Task[]> — перезапросится при смене user
+  readonly tasks = toSignal(
+    toObservable(this.user).pipe(
+      filter((user): user is User => user != null),
+      switchMap((user) => this.userService.getUserTasks(user.tasksId)),
+    ),
+    { initialValue: [] as Task[] },
+  );
 }

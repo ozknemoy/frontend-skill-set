@@ -1,42 +1,32 @@
 import { Injectable } from '@angular/core';
-import { User, Task } from './models';
-import { Observable } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
+import { delay } from 'rxjs';
+import { Task, User } from './models';
 
+const MOCK_DELAY_MS = 3000;
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class UserService {
-  constructor() {}
-  // private _http: HttpClient
+  getUser(id: number): Observable<User> {
+    const users: Record<number, User> = {
+      1: { name: 'Дмитрий', tasksId: 2000, color: 'pink' },
+      2: { name: 'Анна', tasksId: 2001, color: 'lightblue' },
+    };
 
-  public getUser(id: number): Observable<User> {
-    // return this._http.get('api/user/' + id);
-    return new Observable((observer) => {
-      setTimeout(() => {
-        observer.next({
-          name: 'Дмитрий',
-          tasksId: 2000,
-          color: 'pink',
-        });
-        observer.complete();
-      }, 3000);
-    });
+    const user = users[id];
+    if (!user) {
+      return throwError(() => new Error(`User ${id} not found`));
+    }
+
+    return of(user).pipe(delay(MOCK_DELAY_MS));
   }
 
-  public getUserTasks(tasksId: number): Observable<Task[]> {
-    // return this._http.get('api/tasks/' + tasksId);
-    return new Observable((observer) => {
-      setTimeout(() => {
-        observer.next(
-          new Array(100).fill(null).map((_, i) => ({
-            title: `Task ${i + 1}`,
-            id: i + 1,
-          }))
-        );
-        observer.complete();
-        // observer.error('Not found');
-      }, 3000);
-    });
+  getUserTasks(tasksId: number): Observable<Task[]> {
+    const tasks = Array.from({ length: 100 }, (_, i) => ({
+      id: i + 1,
+      title: `Task #${tasksId} — ${i + 1}`,
+    })) satisfies Task[];
+
+    return of(tasks).pipe(delay(MOCK_DELAY_MS));
   }
 }
