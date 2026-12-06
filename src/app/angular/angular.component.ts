@@ -1,45 +1,42 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { of, switchMap } from 'rxjs';
 import { UserService } from './user.service';
-import { User, Task } from './models';
+import { Task } from './models';
 
 @Component({
-  selector: 'user',
+  selector: 'app-user',
   standalone: true,
-  providers: [UserService],
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
+    @if (user(); as user) {
+      <h1 [style.background]="user.color">
+        {{ user.name | uppercase }}
+      </h1>
+    }
+
     <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
+      @for (task of tasks(); track task.id) {
+        <li>{{ task.title }}</li>
+      }
     </ul>
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent {
+  private readonly userService = inject(UserService);
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  readonly userId = input.required<number>();
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  protected readonly user = toSignal(
+    toObservable(this.userId).pipe(switchMap((id) => this.userService.getUser(id))),
+  );
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
-  }
-
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
-  }
+  protected readonly tasks = toSignal(
+    toObservable(this.user).pipe(
+      switchMap((user) => (user ? this.userService.getUserTasks(user.tasksId) : of<Task[]>([]))),
+    ),
+    { initialValue: [] },
+  );
 }
