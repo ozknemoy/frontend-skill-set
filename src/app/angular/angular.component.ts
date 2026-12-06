@@ -1,45 +1,58 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { UpperCasePipe } from '@angular/common';
+import { switchMap, map, catchError, of } from 'rxjs';
 import { UserService } from './user.service';
 import { User, Task } from './models';
 
+interface UserViewModel {
+  user: User;
+  tasks: Task[];
+}
+
 @Component({
-  selector: 'user',
+  selector: 'app-user',
   standalone: true,
-  providers: [UserService],
-  imports: [CommonModule],
+  imports: [UpperCasePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
-    <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
-    </ul>
+    @if (vm(); as data) {
+      <h1 [style.backgroundColor]="data.user.color">
+        {{ data.user.name | uppercase }}
+      </h1>
+
+      <ul>
+        @for (task of data.tasks; track task.id) {
+          <li>{{ task.title }}</li>
+        } @empty {
+          <li>Нет задач</li>
+        }
+      </ul>
+    } @else {
+      <p>Загрузка данных...</p>
+    }
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent {
+  private readonly userService = inject(UserService);
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  // Используем Signal Input (Angular 17.1+)
+  public readonly userId = input.required<number>();
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  // Преобразуем Signal в Observable для асинхронных операций
+  private readonly vm$ = toObservable(this.userId).pipe(
+    switchMap((id) => this.userService.getUser(id)),
+    switchMap((user) =>
+      this.userService
+        .getUserTasks(user.tasksId)
+        .pipe(map((tasks): UserViewModel => ({ user, tasks }))),
+    ),
+    catchError((error) => {
+      console.error('Ошибка при загрузке пользователя:', error);
+      return of(null);
+    }),
+  );
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
-  }
-
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
-  }
+  // Преобразуем обратно в сигнал для легкого использования в шаблоне
+  public readonly vm = toSignal(this.vm$, { initialValue: null });
 }
