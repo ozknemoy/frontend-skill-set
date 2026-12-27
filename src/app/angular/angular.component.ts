@@ -1,45 +1,89 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { UserService } from './user.service';
 import { User, Task } from './models';
 
 @Component({
   selector: 'user',
   standalone: true,
-  providers: [UserService],
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
-    <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
-    </ul>
+    <div [style.background]="_user?.color" class="user-container">
+      @if (_loading) {
+        <p>Загрузка...</p>
+      } @else if (_error) {
+        <p class="error">{{ _error }}</p>
+      } @else if (_user) {
+        <h1 id="username">{{ _user.name | uppercase }}</h1>
+        <ul>
+          @if (_tasksLoading) {
+            <li>Загрузка задач...</li>
+          } @else {
+            @for (task of _tasks; track task.id) {
+              <li>{{ task.title }}</li>
+            }
+          }
+        </ul>
+      }
+    </div>
   `,
+  styles: [
+    `
+      .user-container {
+        padding: 16px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+      }
+      .error {
+        color: red;
+      }
+    `,
+  ],
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export default class UserComponent {
+  protected _user: User | null = null;
+  protected _tasks: Task[] = [];
+  protected _loading = false;
+  protected _tasksLoading = false;
+  protected _error: string | null = null;
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  constructor(private readonly _userService: UserService) {}
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
-
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
+  ngOnInit(): void {
+    this.loadUser();
   }
 
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
+  private loadUser(): void {
+    this._loading = true;
+    this._error = null;
+
+    this._userService.getUser(1).subscribe({
+      next: (user: User) => {
+        this._user = user;
+        this._loading = false;
+        this.loadTasks(user.tasksId);
+      },
+      error: (err: Error) => {
+        this._error = err.message;
+        this._loading = false;
+      },
+    });
+  }
+
+  private loadTasks(tasksId: number): void {
+    this._tasksLoading = true;
+
+    this._userService.getUserTasks(tasksId).subscribe({
+      next: (tasks: Task[]) => {
+        this._tasks = tasks;
+        this._tasksLoading = false;
+      },
+      error: (err: Error) => {
+        this._error = err.message;
+        this._tasksLoading = false;
+      },
+    });
   }
 }
