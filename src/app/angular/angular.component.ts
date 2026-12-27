@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UserService } from './user.service';
 import { User, Task } from './models';
@@ -6,40 +6,53 @@ import { User, Task } from './models';
 @Component({
   selector: 'user',
   standalone: true,
-  providers: [UserService],
   imports: [CommonModule],
+  providers: [UserService],
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
+    <h1 id="username" [style.background]="user?.color ?? null">
+      {{ user?.name | uppercase }}
     </h1>
+
     <ul>
       <li *ngFor="let task of tasks">
         {{ task.title }}
       </li>
     </ul>
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent implements OnChanges {
+  @Input({ required: true }) userId!: number;
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
+  private readonly userService = inject(UserService);
+
+  public user?: User;
+  public tasks: Task[] = [];
+
+  public ngOnChanges(): void {
+    if (this.userId == null) {
+      return;
+    }
+
+    this.userService.getUser(this.userId).subscribe({
+      next: (user) => {
         this.user = user;
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
-
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
+        this.userService.getUserTasks(user.tasksId).subscribe({
+          next: (tasks) => {
+            this.tasks = tasks;
+          },
+          error: (error: unknown) => {
+            console.error('Не удалось загрузить задачи пользователя', error);
+            this.tasks = [];
+          },
         });
-      });
-    }, 1000);
-  }
-
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
+      },
+      error: (error: unknown) => {
+        console.error('Не удалось загрузить пользователя', error);
+        this.user = undefined;
+        this.tasks = [];
+      },
+    });
   }
 }
