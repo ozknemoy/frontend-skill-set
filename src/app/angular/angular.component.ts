@@ -1,45 +1,64 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { UpperCasePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Task, User } from './models';
 import { UserService } from './user.service';
-import { User, Task } from './models';
+
+type ViewState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'success'; user: User; tasks: Task[] };
 
 @Component({
-  selector: 'user',
+  selector: 'app-user',
   standalone: true,
-  providers: [UserService],
-  imports: [CommonModule],
+  imports: [UpperCasePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 id="username">
-      {{ makeUppercase(user.name) }}
-    </h1>
-    <ul>
-      <li *ngFor="let task of tasks">
-        {{ task.title }}
-      </li>
-    </ul>
+    @if (state(); as state) {
+      @switch (state.status) {
+        @case ('loading') {
+          <p role="status">Загрузка…</p>
+        }
+        @case ('error') {
+          <p role="alert">Не удалось загрузить данные</p>
+        }
+        @case ('success') {
+          <h1 [style.background]="state.user.color">
+            {{ state.user.name | uppercase }}
+          </h1>
+          <ul>
+            @for (task of state.tasks; track task.id) {
+              <li>{{ task.title }}</li>
+            } @empty {
+              <li>Задач нет</li>
+            }
+          </ul>
+        }
+      }
+    }
   `,
 })
-export class userBeforeComponent {
-  @Input() userId!: number;
-  public user!: User;
-  public tasks!: Task[];
-  userColor!: string;
+export class UserComponent {
+  private readonly userService = inject(UserService);
 
-  constructor(public userService: UserService) {
-    setTimeout(() => {
-      this.userService.getUser(this.userId).subscribe((user) => {
-        this.user = user;
+  readonly userId = input.required<number>();
 
-        document.getElementById('username')?.style.setProperty('background', user.color);
+  protected readonly state = toSignal(
+    toObservable(this.userId).pipe(switchMap((id) => this.loadState(id))),
+    { initialValue: { status: 'loading' } as ViewState },
+  );
 
-        this.userService.getUserTasks(user.tasksId).subscribe((tasks) => {
-          this.tasks = tasks;
-        });
-      });
-    }, 1000);
-  }
-
-  public makeUppercase(s: string) {
-    return s?.toUpperCase();
+  private loadState(userId: number): Observable<ViewState> {
+    return this.userService.getUser(userId).pipe(
+      switchMap((user) =>
+        this.userService
+          .getUserTasks(user.tasksId)
+          .pipe(map((tasks): ViewState => ({ status: 'success', user, tasks }))),
+      ),
+      startWith<ViewState>({ status: 'loading' }),
+      catchError(() => of<ViewState>({ status: 'error' })),
+    );
   }
 }

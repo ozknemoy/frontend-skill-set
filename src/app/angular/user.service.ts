@@ -1,42 +1,35 @@
 import { Injectable } from '@angular/core';
-import { User, Task } from './models';
-import { Observable } from 'rxjs';
+import { Observable, map, timer } from 'rxjs';
+import { Task, User } from './models';
 
+const MOCK_DELAY_MS = 3000;
+const MOCK_TASKS_COUNT = 100;
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class UserService {
-  constructor() {}
-  // private _http: HttpClient
+  // При переходе на реальный API:
+  // private readonly http = inject(HttpClient);
 
-  public getUser(id: number): Observable<User> {
-    // return this._http.get('api/user/' + id);
-    return new Observable((observer) => {
-      setTimeout(() => {
-        observer.next({
-          name: 'Дмитрий',
-          tasksId: 2000,
-          color: 'pink',
-        });
-        observer.complete();
-      }, 3000);
+  getUser(id: number): Observable<User> {
+    // return this.http.get<User>(`api/user/${id}`);
+    return this.mockRequest({
+      name: 'Дмитрий',
+      tasksId: 2000,
+      color: 'pink',
     });
   }
 
-  public getUserTasks(tasksId: number): Observable<Task[]> {
-    // return this._http.get('api/tasks/' + tasksId);
-    return new Observable((observer) => {
-      setTimeout(() => {
-        observer.next(
-          new Array(100).fill(null).map((_, i) => ({
-            title: `Task ${i + 1}`,
-            id: i + 1,
-          }))
-        );
-        observer.complete();
-        // observer.error('Not found');
-      }, 3000);
-    });
+  getUserTasks(tasksId: number): Observable<Task[]> {
+    // return this.http.get<Task[]>(`api/tasks/${tasksId}`);
+    return this.mockRequest(
+      Array.from({ length: MOCK_TASKS_COUNT }, (_, i) => ({
+        id: i + 1,
+        title: `Task ${i + 1}`,
+      })),
+    );
+  }
+
+  private mockRequest<T>(response: T): Observable<T> {
+    return timer(MOCK_DELAY_MS).pipe(map(() => response));
   }
 }
